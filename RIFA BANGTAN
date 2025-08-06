@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minha Rifa</title>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #ff7eb3, #ff758c);
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        header {
+            padding: 20px;
+            text-align: center;
+        }
+        h1 { font-size: 2.5rem; margin-bottom: 10px; }
+        p { font-size: 1.2rem; }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 15px;
+            width: 95%;
+            max-width: 1200px;
+            margin: 20px auto;
+            max-height: 500px;
+            overflow-y: scroll;
+            padding: 20px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+        }
+        .number {
+            background: #fff;
+            color: #333;
+            padding: 12px;
+            border-radius: 5px;
+            text-align: center;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .number:hover { background: #ffd1dc; }
+        .selected { background: #4CAF50 !important; color: #fff; }
+        .disabled { background: #888 !important; cursor: not-allowed; }
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 20px 0;
+            width: 90%;
+            max-width: 400px;
+        }
+        input, button {
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+        }
+        input { color: #333; }
+        button {
+            background: #333;
+            color: #fff;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+        button:hover { background: #555; }
+        .confirmation {
+            background: rgba(0,0,0,0.7);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            display: none;
+            text-align: center;
+        }
+        a {
+            color: #ffd1dc;
+            font-weight: bold;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Rifa Especial</h1>
+        <p>
+            <strong>Prêmios:</strong><br>
+            1º Lugar: Escolher um Light Stick<br>
+            2º Lugar: Escolher um Álbum<br><br>
+            <strong>Valor do Número:</strong> R$ 1,00<br>
+            <strong>Números disponíveis:</strong> 1 até 2000
+        </p>
+    </header>
+
+    <div class="grid" id="numberGrid"></div>
+
+    <form id="raffleForm">
+        <input type="text" id="name" placeholder="Seu nome completo" required>
+        <button type="submit">Confirmar Números</button>
+    </form>
+
+    <div class="confirmation" id="confirmationBox"></div>
+
+    <script>
+        const numberGrid = document.getElementById('numberGrid');
+        const confirmationBox = document.getElementById('confirmationBox');
+        const form = document.getElementById('raffleForm');
+
+        let selectedNumbers = [];
+        let takenNumbers = []; // armazena números já reservados
+
+        function createNumbers() {
+            const fragment = document.createDocumentFragment();
+            for (let i = 1; i <= 2000; i++) {
+                const num = document.createElement('div');
+                num.classList.add('number');
+                num.textContent = i;
+
+                if (takenNumbers.includes(i)) {
+                    num.classList.add('disabled');
+                } else if (selectedNumbers.includes(i)) {
+                    num.classList.add('selected');
+                    num.addEventListener('click', () => toggleNumber(i, num));
+                } else {
+                    num.addEventListener('click', () => toggleNumber(i, num));
+                }
+                fragment.appendChild(num);
+            }
+            numberGrid.appendChild(fragment);
+        }
+
+        function toggleNumber(num, element) {
+            if (element.classList.contains('selected')) {
+                element.classList.remove('selected');
+                selectedNumbers = selectedNumbers.filter(n => n !== num);
+            } else {
+                element.classList.add('selected');
+                selectedNumbers.push(num);
+            }
+        }
+
+        form.addEventListener('submit', e => {
+            e.preventDefault();
+            const name = document.getElementById('name').value.trim();
+
+            // Validação simples para o nome
+            if (name === "" || /[^a-zA-Z\s]/.test(name)) {
+                alert("Por favor, insira um nome válido!");
+                return;
+            }
+
+            if (selectedNumbers.length === 0) {
+                alert("Selecione ao menos um número!");
+                return;
+            }
+
+            confirmationBox.style.display = "block";
+            confirmationBox.innerHTML = `
+                <h2>Confirmação</h2>
+                <p><strong>Nome:</strong> ${name}</p>
+                <p><strong>Números Escolhidos:</strong> ${selectedNumbers.join(", ")}</p>
+                <p>Envie uma mensagem no Instagram 
+                   <a href="https://instagram.com/hopew.bangtan" target="_blank">@hopew.bangtan</a> 
+                   com seu nome e os números escolhidos.</p>
+                <p>Valor: R$ ${selectedNumbers.length},00 via PIX: <strong>000.000.000-00</strong></p>
+            `;
+
+            // Adiciona números selecionados ao array de números reservados
+            takenNumbers = [...new Set([...takenNumbers, ...selectedNumbers])];
+            
+            // Atualiza a interface para marcar os números como desabilitados
+            selectedNumbers.forEach(num => {
+                const element = Array.from(numberGrid.children).find(el => 
+                    el.textContent === num.toString() && !el.classList.contains('disabled')
+                );
+                if (element) {
+                    element.classList.remove('selected');
+                    element.classList.add('disabled');
+                    element.removeEventListener('click', toggleNumber);
+                }
+            });
+            
+            form.reset();
+            selectedNumbers = [];
+        });
+
+        createNumbers();
+    </script>
+</body>
+</html>
